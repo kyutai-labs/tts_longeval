@@ -148,7 +148,7 @@ def main():
         samples.sort(key=lambda x: sum(len(turn.split(" ")) for turn in x.turns))
         logger.info(f"Found {len(samples)} samples for dataset {dataset}")
         for tts_name, tts_model in tts_models.items():
-            this_output_folder = output_folder / dataset / tts_name
+            this_output_folder = output_folder / tts_name
             this_output_folder.mkdir(exist_ok=True, parents=True)
             for sample in samples:
                 if sample.language not in tts_model.supported_languages:
