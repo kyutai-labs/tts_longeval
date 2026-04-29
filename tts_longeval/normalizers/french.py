@@ -45,10 +45,23 @@ def get_number_parser():
         # E.g. parser should be something like `thousand`, `previous_parser` should be something that can
         # parse any number up to `999`, and allow_alone indicates whether it is correct to not put anything
         # in front of `thousand` (e.g. implicit 1 thousand).
-        total = seq(previous_parser, (ws >> parser | success(1))).map(lambda a: a[0] * a[1])
+
+        # Case 1, we have NUMBER SEPARATOR only
+        number_separator = seq(previous_parser, ws >> parser).map(lambda a: a[0] * a[1])
+        # Case 2,  we have NUMBER SEPARATOR NUMBER.
+        number_separator_number = seq(
+            previous_parser,
+            ws >> parser,
+            (regex(r"(\s+et)?\s+") >> previous_parser)).map(lambda a: a[0] * a[1] + a[2])
+        # Case 3, we have NUMBER.
+        number = previous_parser
         if allow_alone:
-            total = parser | total
-        return seq(total, (regex(r"(\s+et)?\s+") >> previous_parser) | success(0)).map(lambda a: a[0] + a[1])
+            # Case 4, we have SEPARATOR NUMBER or SEPARATOR.
+            separator_number = seq(parser, (regex(r"(\s+et)?\s+") >> previous_parser)).map(lambda a: a[0] + a[1])
+            total = separator_number | parser | number_separator_number | number_separator | number
+        else:
+            total = number_separator_number | number_separator | number
+        return total
 
     cent = word(r"cents?").result(100)
     up_to_cent = multiplier(cent, unites_et_dizaines)
