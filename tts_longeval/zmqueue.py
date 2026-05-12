@@ -178,24 +178,35 @@ class ZMQueue(_WithExitStack):
         self.for_push.close()
         logger.info("ZMQueue closed.")
 
+    def push_local(self, queue_name: str, item: tp.Any) -> None:
+        """Push an item directly (no zmq/pickle), for same-process use."""
+        if queue_name not in self.state.queues:
+            self.state.queues[queue_name] = ServerQueue()
+        sq = self.state.queues[queue_name]
+        sq.items.append(item)
+        sq.total_count += 1
+
     def _run(self):
         logger.debug("ZMQueue thread started.")
         last_log = time.time()
         while not self._closing:
-            events = dict(self.poller.poll(100))
-            if self.for_pull in events:
-                raw = self.for_pull.recv()
-                pullreq = tp.cast(PullRequest, pickle.loads(raw))
-                pullrep = self._handle_pull(pullreq)
-                self.for_pull.send(pickle.dumps(pullrep))
-            if self.for_push in events:
-                raw = self.for_push.recv()
-                pushreq = tp.cast(PushRequest, pickle.loads(raw))
-                pushrep = self._handle_push(pushreq)
-                self.for_push.send(pickle.dumps(pushrep))
-            if time.time() - last_log > self.log_every_sec:
-                self._log()
-                last_log = time.time()
+            try:
+                events = dict(self.poller.poll(100))
+                if self.for_pull in events:
+                    raw = self.for_pull.recv()
+                    pullreq = tp.cast(PullRequest, pickle.loads(raw))
+                    pullrep = self._handle_pull(pullreq)
+                    self.for_pull.send(pickle.dumps(pullrep))
+                if self.for_push in events:
+                    raw = self.for_push.recv()
+                    pushreq = tp.cast(PushRequest, pickle.loads(raw))
+                    pushrep = self._handle_push(pushreq)
+                    self.for_push.send(pickle.dumps(pushrep))
+                if time.time() - last_log > self.log_every_sec:
+                    self._log()
+                    last_log = time.time()
+            except Exception:
+                logger.exception("ZMQueue: error in server loop")
 
     def _log(self):
         cols = []

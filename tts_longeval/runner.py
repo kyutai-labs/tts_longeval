@@ -52,11 +52,13 @@ class RunnerConfig(BaseModel):
     Args:
         submitit: config for submitit.
         threads: number of local CPU threads, used only for calling API based TTS.
+        wave_size: max items per model per wave. 0 = no chunking (all items in one wave).
 
     """
 
     submitit: SubmititConfig
     threads: int = 4
+    wave_size: int = 500
 
     def get(self, submitit_folder: Path, debug: bool) -> "Runner":
         return Runner(submitit_folder, self.submitit, self.threads, debug)

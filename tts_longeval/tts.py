@@ -187,10 +187,19 @@ class ExternalTTSConfig(BaseModel):
 class TTSTask(BatchedTask[TTS, tuple[Sample, Path]]):
     def __init__(self, debug: bool):
         self.debug = debug
+        self._created_dirs: set[Path] = set()
+
+    def _ensure_dir(self, path: Path) -> None:
+        parent = path.parent
+        if parent not in self._created_dirs:
+            parent.mkdir(exist_ok=True, parents=True)
+            self._created_dirs.add(parent)
 
     def __call__(self, loaded: TTS, args: list[tuple[Sample, Path]]):
         samples = [samples for samples, _ in args]
         output_files = [output_file for _, output_file in args]
+        for output_file in output_files:
+            self._ensure_dir(output_file)
         begin = time.time()
         try:
             loaded.generate_batch(samples, output_files)
