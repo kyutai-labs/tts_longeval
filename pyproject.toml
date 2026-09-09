@@ -65,5 +65,8 @@ select = ["I"]  # isort
 [tool.ruff.format]
 quote-style = "double"
 
+[tool.uv]
+exclude-newer = "7 days"
+
 [tool.uv.sources]
 external_tools = { path = "./external_tools", editable = true }
