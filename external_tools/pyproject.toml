@@ -25,3 +25,6 @@ dev = [
 
 [tool.setuptools.packages]
 find = {namespaces = false}
+
+[tool.uv]
+exclude-newer = "7 days"
